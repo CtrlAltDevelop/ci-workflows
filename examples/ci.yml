@@ -29,7 +29,7 @@ jobs:
     uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-backend.yml@v1
     with:
       working-directory: backend
-      python-version: "3.14"
+      python-version: "3.15"
       mypy: true
 
   security:
