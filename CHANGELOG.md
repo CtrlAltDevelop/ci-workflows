@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 — where "breaking" means a caller has to change its `with:` block.
 
+## [1.2.1] — 2026-12-08
+
+### Fixed
+
+- `security.yml`: the secret-scan job gets `pull-requests: read`, so
+  gitleaks-action can list a pull request's commits instead of failing with 403.
+- `python-backend.yml`: installs with `PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1`, so
+  a dependency built with PyO3 (e.g. fastuuid) installs on a Python newer than
+  PyO3 knows.
+
 ## [1.2.0] — 2026-11-23
 
 ### Added
