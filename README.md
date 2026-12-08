@@ -1,7 +1,7 @@
 # ci-workflows
 
 [![latest tag](https://img.shields.io/github/v/tag/CtrlAltDevelop/ci-workflows.svg?label=tag)](https://github.com/CtrlAltDevelop/ci-workflows/tags)
-[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-reusable%20workflows-2088FF.svg?logo=githubactions&logoColor=white)](.github/workflows)
 [![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/ci-workflows.svg)](https://github.com/CtrlAltDevelop/ci-workflows/commits)
 
@@ -153,4 +153,4 @@ Versions and what changed in each are in the [CHANGELOG](CHANGELOG.md); the late
 
 ## License
 
-[AGPL-3.0-only](LICENSE).
+[MIT](LICENSE).
