@@ -172,6 +172,10 @@ jobs:
           done
           pip-audit -r "${{ inputs.requirements }}" --strict $args
 
+      - name: Point REDIS_URL at the Redis service
+        if: inputs.redis
+        run: echo "REDIS_URL=redis://localhost:6379/0" >> "$GITHUB_ENV"
+
       - name: Collect extra environment
         if: inputs.extra-env != ''
         run: printf '%s\n' "${{ inputs.extra-env }}" >> "$GITHUB_ENV"
@@ -184,7 +188,6 @@ jobs:
           POSTGRES_PASSWORD: test_pass
           POSTGRES_HOST: localhost
           DATABASE_URL: postgres://test_user:test_pass@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379/0
           # Deliberately a throwaway. A real key must never reach a PR runner.
           DJANGO_SECRET_KEY: ci-only-not-a-real-key
           SECRET_KEY: ci-only-not-a-real-key
