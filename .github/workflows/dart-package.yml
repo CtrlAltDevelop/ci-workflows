@@ -140,7 +140,7 @@ jobs:
       # Goldens write what they actually rendered next to what was expected;
       # without them a red golden run tells you nothing you can act on.
       - name: Upload failed goldens
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: golden-failures-${{ matrix.resolution }}
@@ -148,7 +148,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: inputs.coverage && matrix.resolution == 'highest'
         with:
           name: coverage
