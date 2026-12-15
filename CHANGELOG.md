@@ -8,6 +8,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 — where "breaking" means a caller has to change its `with:` block.
 
+## [1.2.2] — 2026-12-08
+
+### Fixed
+
+- `python-test.yml`, `python-backend.yml`: `REDIS_URL` is set only when the
+  Redis service runs (`redis: true`) and is unset otherwise. It used to point at
+  `localhost:6379` even with `redis: false`, so a project that switches to a
+  Redis cache when `REDIS_URL` is set failed every test against a Redis that
+  was never started. A caller can still set its own `REDIS_URL` through `env`
+  (`extra-env` in `python-backend.yml`), which now wins.
+
+## [1.2.1] — 2026-12-08
+
+### Fixed
+
+- `security.yml`: the secret-scan job gets `pull-requests: read`, so
+  gitleaks-action can list a pull request's commits instead of failing with 403.
+- `python-backend.yml`: installs with `PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1`, so
+  a dependency built with PyO3 (e.g. fastuuid) installs on a Python newer than
+  PyO3 knows.
+
 ## [1.2.0] — 2026-11-23
 
 ### Added

@@ -93,7 +93,6 @@ jobs:
           --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://test_user:test_pass@localhost:5432/test_db
-      REDIS_URL: redis://localhost:6379/0
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
@@ -116,6 +115,10 @@ jobs:
         env:
           BEFORE_TEST: ${{ inputs.before-test }}
         run: eval "$BEFORE_TEST"
+
+      - name: Point REDIS_URL at the Redis service
+        if: inputs.redis
+        run: echo "REDIS_URL=redis://localhost:6379/0" >> "$GITHUB_ENV"
 
       - name: Collect extra environment
         if: inputs.env != ''
