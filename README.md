@@ -29,6 +29,25 @@ or holds a stored secret: both trust the run's OIDC token.
 | `dart-publish.yml` | publishes a package to pub.dev from a `v1.2.3` tag on main | no (OIDC) |
 | `flutter-web-pages.yml` | builds a Flutter app (by default `example/`) for the web and deploys it to GitHub Pages | no (OIDC) |
 
+## Scripts
+
+| File | Does |
+|---|---|
+| `scripts/android-upload-key.sh` | creates an Android upload keystore with a store password and a separate key password you type, writes `key.properties` for local builds, and sets the four secrets `flutter-android.yml` reads on a GitHub Environment |
+
+Set up signing for an app once, from its checkout. The passwords are read
+silently and never printed:
+
+```bash
+~/GitHub/ci-workflows/scripts/android-upload-key.sh --project . --android-dir app/android --environment release
+```
+
+Create the environment first (Settings → Environments), limit it to the
+branch that releases, then call `flutter-android.yml` with `sign: true`,
+`environment: release` and `secrets: inherit`. `--force` replaces a key and
+keeps the old file; `--help` lists the rest. Back up the `.jks` and both
+passwords outside the computer: a lost upload key cannot be recovered.
+
 All of them run on GitHub's cloud runners. None of them touches a server, holds a
 key, or has any route into a private network.
 
