@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 — where "breaking" means a caller has to change its `with:` block.
 
+## [Unreleased]
+
+### Added
+
+- `scripts/android-upload-key.sh`: creates an Android upload keystore with a
+  store password and a separate key password typed at a silent prompt, writes
+  `key.properties`, and sets the four signing secrets on a GitHub Environment
+  for `flutter-android.yml`. It refuses to run when the keystore or
+  `key.properties` is not git-ignored, and keeps the old keystore on `--force`.
+  Not a workflow, so callers need no change and no tag moves.
+
 ## [1.2.2] — 2026-12-08
 
 ### Fixed
