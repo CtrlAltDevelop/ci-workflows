@@ -57,7 +57,7 @@ jobs:
           BASE_HREF: ${{ inputs.base-href || format('/{0}/', github.event.repository.name) }}
         run: flutter build web --release --base-href "$BASE_HREF"
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ inputs.working-directory }}/build/web
 
