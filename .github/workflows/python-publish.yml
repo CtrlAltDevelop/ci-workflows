@@ -48,6 +48,14 @@ on:
           harmless.
         type: boolean
         default: false
+      tag-prefix:
+        description: "Text before the version in the tag, e.g. my-package-v in a monorepo"
+        type: string
+        default: "v"
+      repository-url:
+        description: "Upload endpoint, e.g. https://test.pypi.org/legacy/ for TestPyPI. The trusted publisher must exist there."
+        type: string
+        default: "https://upload.pypi.org/legacy/"
 
 permissions: {}
 
@@ -73,14 +81,23 @@ jobs:
       - run: uv build
 
       - name: The tag matches the built version
+        env:
+          PREFIX: ${{ inputs.tag-prefix }}
         run: |
-          # <name>-<version>-<tags>.whl
-          wheel=$(basename dist/*.whl)
-          version=$(echo "$wheel" | cut -d- -f2)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match built version $version."
+          # <name>-<version>-<tags>.whl; a build may produce more than one.
+          shopt -s nullglob
+          wheels=(dist/*.whl)
+          if [ "${#wheels[@]}" -eq 0 ]; then
+            echo "::error::uv build produced no wheel."
             exit 1
           fi
+          for wheel in "${wheels[@]}"; do
+            version=$(basename "$wheel" | cut -d- -f2)
+            if [ "$PREFIX$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match built version $version."
+              exit 1
+            fi
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -90,6 +107,10 @@ jobs:
 
   publish:
     name: Publish to PyPI
+    # Two runs for one tag would race on the upload; queue them instead.
+    concurrency:
+      group: ci-workflows-pypi-${{ inputs.package-name }}-${{ github.ref }}
+      cancel-in-progress: false
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -108,3 +129,4 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           skip-existing: ${{ inputs.skip-existing }}
+          repository-url: ${{ inputs.repository-url }}
