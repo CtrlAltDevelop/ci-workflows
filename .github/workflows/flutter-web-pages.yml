@@ -31,6 +31,18 @@ on:
         description: '"stable" or an exact version such as "3.47.0"'
         type: string
         default: "stable"
+      build-args:
+        description: "Extra arguments for flutter build web, e.g. --wasm"
+        type: string
+        default: ""
+      deploy:
+        description: "Set false to only check that the site builds, e.g. on a pull request. The caller still has to grant the permissions above."
+        type: boolean
+        default: true
+      timeout-minutes:
+        description: "Timeout for the build job"
+        type: number
+        default: 20
 
 permissions: {}
 
@@ -38,6 +50,7 @@ jobs:
   build:
     name: Build for the web
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: read
     defaults:
@@ -45,6 +58,8 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -55,16 +70,24 @@ jobs:
       - name: Build
         env:
           BASE_HREF: ${{ inputs.base-href || format('/{0}/', github.event.repository.name) }}
-        run: flutter build web --release --base-href "$BASE_HREF"
+        run: flutter build web --release --base-href "$BASE_HREF" ${{ inputs.build-args }}
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: inputs.deploy
         with:
           path: ${{ inputs.working-directory }}/build/web
 
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    if: inputs.deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One Pages deployment at a time. The group is prefixed so it cannot
+    # deadlock with a caller's own `pages` group.
+    concurrency:
+      group: ci-workflows-pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
