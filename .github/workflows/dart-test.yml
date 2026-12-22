@@ -32,6 +32,10 @@ on:
       timeout-minutes:
         type: number
         default: 20
+      test-args:
+        description: "Extra arguments for the test command, e.g. --exclude-tags golden"
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -64,7 +68,7 @@ jobs:
 
       - run: ${{ inputs.sdk }} pub get
 
-      - run: ${{ inputs.sdk }} test
+      - run: ${{ inputs.sdk }} test ${{ inputs.test-args }}
 
       # A red golden tells you nothing without what was actually rendered.
       - name: Upload failed goldens

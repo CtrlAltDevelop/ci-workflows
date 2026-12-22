@@ -81,6 +81,14 @@ on:
       timeout-minutes:
         type: number
         default: 20
+      fatal-infos:
+        description: "Fail analysis on info-level findings"
+        type: boolean
+        default: true
+      test-args:
+        description: "Extra arguments for the test command, e.g. --exclude-tags golden"
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -130,12 +138,12 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
-        run: ${{ inputs.sdk }} analyze --fatal-infos
+        run: ${{ inputs.sdk }} analyze ${{ inputs.fatal-infos && '--fatal-infos' || '--no-fatal-infos' }}
 
       # `flutter test --coverage` takes no argument; `dart test` requires the
       # output directory, so the flag is not spelled the same in both SDKs.
       - name: Test
-        run: ${{ inputs.sdk }} test ${{ (inputs.coverage && matrix.resolution == 'highest') && (inputs.sdk == 'flutter' && '--coverage' || '--coverage=coverage') || '' }}
+        run: ${{ inputs.sdk }} test ${{ (inputs.coverage && matrix.resolution == 'highest') && (inputs.sdk == 'flutter' && '--coverage' || '--coverage=coverage') || '' }} ${{ inputs.test-args }}
 
       # Goldens write what they actually rendered next to what was expected;
       # without them a red golden run tells you nothing you can act on.
@@ -187,6 +195,7 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
         env:
           SDK: ${{ inputs.sdk }}
+          FATAL: ${{ inputs.fatal-infos && '--fatal-infos' || '--no-fatal-infos' }}
         run: |
           if [ ! -f example/pubspec.yaml ]; then
             echo "No example/ — nothing to check."
@@ -195,7 +204,7 @@ jobs:
           "$SDK" pub get
           cd example
           "$SDK" pub get
-          "$SDK" analyze --fatal-infos
+          "$SDK" analyze "$FATAL"
           # `test` on a package with no test/ exits non-zero; an example is
           # allowed to be a demo and nothing more.
           if [ -d test ]; then "$SDK" test; fi
