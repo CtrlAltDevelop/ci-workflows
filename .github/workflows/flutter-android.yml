@@ -12,7 +12,7 @@
 # The keystore lives as a base64 secret on the *environment*, never on the
 # repository. Anyone who can open a PR must not be able to reach it.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1.2.2
 #
 on:
   workflow_call:
@@ -56,6 +56,30 @@ on:
           them by declaring it. Call this workflow with `secrets: inherit`.
         type: string
         default: ""
+      java-version:
+        description: "Temurin JDK version"
+        type: string
+        default: "17"
+      cache:
+        description: "Cache the Flutter SDK, pub packages and Gradle. Ignored when sign is true, so a signed build never restores a cache."
+        type: boolean
+        default: false
+      timeout-minutes:
+        description: "Job timeout"
+        type: number
+        default: 45
+      test-args:
+        description: "Extra arguments for flutter test"
+        type: string
+        default: ""
+      build-args:
+        description: "Extra arguments for flutter build, e.g. --build-number=42"
+        type: string
+        default: ""
+      retention-days:
+        description: "Days the built APK or AAB is kept"
+        type: number
+        default: 14
 
 permissions: {}
 
@@ -66,7 +90,7 @@ jobs:
     # Named here rather than on the caller: a job that calls a reusable
     # workflow cannot declare an environment, so the gate has to live inside.
     environment: ${{ inputs.environment }}
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: read
     defaults:
@@ -74,19 +98,28 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Refuse to sign without a gate
+        working-directory: .
+        if: inputs.sign && inputs.environment == ''
+        run: |
+          echo "::error::sign=true needs an environment. Without one the keystore is repository-wide."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: ${{ inputs.java-version }}
+          cache: ${{ inputs.cache && !inputs.sign && 'gradle' || '' }}
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ inputs.flutter-version }}
           channel: stable
+          cache: ${{ inputs.cache && !inputs.sign }}
 
       - run: flutter pub get
 
@@ -95,7 +128,7 @@ jobs:
         run: ${{ inputs.codegen }}
 
       - run: flutter analyze
-      - run: flutter test
+      - run: flutter test ${{ inputs.test-args }}
 
       # No dependency audit here, on purpose: pub has no advisory command that
       # exits non-zero, so there is nothing honest to run. Dart packages are
@@ -103,12 +136,6 @@ jobs:
       # and Dependabot watches the pub ecosystem.
 
       # ── everything below only in signing mode ────────────────────────────
-      - name: Refuse to sign without a gate
-        if: inputs.sign && inputs.environment == ''
-        run: |
-          echo "::error::sign=true needs an environment. Without one the keystore is repository-wide."
-          exit 1
-
       - name: Restore the upload keystore
         if: inputs.sign
         env:
@@ -136,17 +163,21 @@ jobs:
 
       - name: Build APK
         if: inputs.build || inputs.sign
+        env:
+          API_BASE: ${{ inputs.api-base }}
         run: |
-          flutter build apk --release \
-            ${{ inputs.api-base != '' && format('--dart-define=API_BASE={0}', inputs.api-base) || '' }} \
-            --no-tree-shake-icons
+          define=()
+          [ -z "$API_BASE" ] || define=("--dart-define=API_BASE=$API_BASE")
+          flutter build apk --release "${define[@]}" --no-tree-shake-icons ${{ inputs.build-args }}
 
       - name: Build App Bundle
         if: inputs.sign && inputs.build-appbundle
+        env:
+          API_BASE: ${{ inputs.api-base }}
         run: |
-          flutter build appbundle --release \
-            ${{ inputs.api-base != '' && format('--dart-define=API_BASE={0}', inputs.api-base) || '' }} \
-            --no-tree-shake-icons
+          define=()
+          [ -z "$API_BASE" ] || define=("--dart-define=API_BASE=$API_BASE")
+          flutter build appbundle --release "${define[@]}" --no-tree-shake-icons ${{ inputs.build-args }}
 
       # Runs even when the build failed — a keystore left on disk is the thing
       # you least want surviving a red run.
@@ -156,7 +187,7 @@ jobs:
           rm -f android/key.properties
           rm -rf "$RUNNER_TEMP/signing"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.build || inputs.sign
         with:
           name: ${{ inputs.artifact-name }}
@@ -164,4 +195,4 @@ jobs:
             ${{ inputs.working-directory }}/build/app/outputs/flutter-apk/app-release.apk
             ${{ inputs.working-directory }}/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: ${{ inputs.retention-days }}

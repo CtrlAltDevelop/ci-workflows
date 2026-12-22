@@ -26,7 +26,9 @@ permissions: {}
 jobs:
   backend:
     name: Backend
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-backend.yml@v1
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-backend.yml@v1.2.2
+    permissions:
+      contents: read
     with:
       working-directory: backend
       python-version: "3.15"
@@ -34,7 +36,7 @@ jobs:
 
   security:
     name: Security
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.2.2
     permissions:
       contents: read
       security-events: write
@@ -44,7 +46,9 @@ jobs:
 
   app:
     name: App
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1.2.2
+    permissions:
+      contents: read
     with:
       working-directory: app
       flutter-version: "3.47.0"

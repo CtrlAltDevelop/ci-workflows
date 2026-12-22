@@ -13,7 +13,7 @@
 # plan and is not a token gesture: secrets over full history, and a filesystem
 # scan that fails the build rather than filing a report nobody can read.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.2.2
 #
 on:
   workflow_call:
@@ -40,6 +40,30 @@ on:
         description: "Trivy severities that count"
         type: string
         default: "CRITICAL,HIGH"
+      codeql-queries:
+        description: "CodeQL query suite"
+        type: string
+        default: "security-extended"
+      trivy-scanners:
+        description: "Comma-separated Trivy scanners"
+        type: string
+        default: "vuln,secret,misconfig"
+      trivy-ignore-unfixed:
+        description: "Skip vulnerabilities that have no fix yet"
+        type: boolean
+        default: true
+      trivy-skip-dirs:
+        description: "Comma-separated directories Trivy should not scan, e.g. vendored fixtures"
+        type: string
+        default: ""
+      dependency-review-severity:
+        description: "Lowest severity that fails dependency review: low, moderate, high or critical"
+        type: string
+        default: "high"
+      codeql-timeout-minutes:
+        description: "Timeout for each CodeQL language"
+        type: number
+        default: 60
 
 permissions: {}
 
@@ -55,7 +79,7 @@ jobs:
       # gitleaks-action lists the pull request's commits; without this it 403s.
       pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # gitleaks reads history, not just the tip: a key that was committed
           # and then deleted is still in the pack file and still leaked.
@@ -64,7 +88,7 @@ jobs:
       # v3 only moves the runtime to Node 24. Node 20 leaves the hosted
       # runners entirely on 16 September 2026, after which v2 stops running
       # whatever opt-out flag is set.
-      - uses: gitleaks/gitleaks-action@v3
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -72,7 +96,7 @@ jobs:
     name: CodeQL (${{ matrix.language }})
     if: inputs.codeql
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: ${{ inputs.codeql-timeout-minutes }}
     permissions:
       contents: read
       security-events: write
@@ -81,19 +105,19 @@ jobs:
       matrix:
         language: ${{ fromJSON(inputs.languages) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           # `languages`, not `language`. The singular is silently ignored, and
           # CodeQL then auto-detects everything in the tree — including the
           # Swift under a Flutter app's macos/ directory, which fails on a
           # Linux runner for a reason that has nothing to do with your code.
           languages: ${{ matrix.language }}
-          queries: security-extended
-      - uses: github/codeql-action/autobuild@v3
-      - uses: github/codeql-action/analyze@v3
+          queries: ${{ inputs.codeql-queries }}
+      - uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
 
   # Filesystem scan: dependency manifests and IaC in one pass.
   trivy:
@@ -106,33 +130,35 @@ jobs:
       # cannot be narrowed by one. Unused when sarif is off.
       security-events: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # Without a security tab to file into, the finding has to stop the build
       # or it may as well not have been made.
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         if: ${{ !inputs.sarif }}
         with:
           scan-type: fs
-          scanners: vuln,secret,misconfig
+          scanners: ${{ inputs.trivy-scanners }}
+          skip-dirs: ${{ inputs.trivy-skip-dirs }}
           format: table
           exit-code: "1"
           severity: ${{ inputs.severity }}
-          ignore-unfixed: true
+          ignore-unfixed: ${{ inputs.trivy-ignore-unfixed }}
 
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         if: inputs.sarif
         with:
           scan-type: fs
-          scanners: vuln,secret,misconfig
+          scanners: ${{ inputs.trivy-scanners }}
+          skip-dirs: ${{ inputs.trivy-skip-dirs }}
           format: sarif
           output: trivy.sarif
           severity: ${{ inputs.severity }}
-          ignore-unfixed: true
-      - uses: github/codeql-action/upload-sarif@v3
-        if: inputs.sarif && always()
+          ignore-unfixed: ${{ inputs.trivy-ignore-unfixed }}
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: ${{ !cancelled() && inputs.sarif && hashFiles('trivy.sarif') != '' }}
         with:
           sarif_file: trivy.sarif
           category: trivy-fs
@@ -149,10 +175,10 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@v5
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
-          fail-on-severity: high
+          fail-on-severity: ${{ inputs.dependency-review-severity }}
           comment-summary-in-pr: on-failure
