@@ -12,7 +12,7 @@
 # The keystore lives as a base64 secret on the *environment*, never on the
 # repository. Anyone who can open a PR must not be able to reach it.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/flutter-android.yml@v1.2.2
 #
 on:
   workflow_call:

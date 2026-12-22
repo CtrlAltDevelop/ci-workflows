@@ -5,7 +5,7 @@
 # changelog and the pub.dev score are left to dart-package.yml, for a caller
 # that wants them.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-test.yml@v1.2.0
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-test.yml@v1.2.2
 #   with:
 #     sdk: flutter
 #

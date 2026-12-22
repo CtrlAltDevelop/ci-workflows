@@ -58,7 +58,9 @@ Copy `examples/ci.yml` into a project's `.github/workflows/`, and
 you don't need (a Python-only repo drops the `app` job and the `pub`/`gradle`
 entries; a Flutter-only repo drops `backend` and `pip`/`docker`), then adjust
 `working-directory`, the Flutter version and the codegen commands to match your
-layout. That is the whole integration — about twenty lines per project, so a
+layout. [`examples/dart-package.yml`](examples/dart-package.yml) and
+[`examples/python-publish.yml`](examples/python-publish.yml) cover a pub.dev
+package and a PyPI release. That is the whole integration — about twenty lines per project, so a
 fix here fixes every project at once.
 
 ### Packages, not apps
@@ -72,7 +74,7 @@ itself with `--exit-code-threshold 0`. A caller is two lines:
 ```yaml
 jobs:
   package:
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.1.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.2.2
     with:
       sdk: flutter        # or "dart" for a package with no Flutter dependency
       runs-on: macos-latest   # only if the package has golden tests
@@ -89,31 +91,13 @@ block — see [`python-backend.yml`](.github/workflows/python-backend.yml),
 [`dart-package.yml`](.github/workflows/dart-package.yml) and
 [`security.yml`](.github/workflows/security.yml) for the full list.
 
-## The moving tag, and how it bites
+## Which tag to pin
 
-Callers reference `@v1`, which is resolved **when a run starts**. Change a
-workflow here, forget to move the tag, and the next run silently uses the old
-version — the failure then looks exactly like a bug you already fixed. This cost
-two debugging sessions during bring-up.
-
-Push and retag in one command, always:
-
-```bash
-git push origin main && git tag -f -a v1 -m "v1" && git push -f origin v1
-```
-
-For a change that breaks callers, cut `v2` and migrate projects one at a time
-rather than moving `v1`.
-
-`dart-package.yml` arrived in **`v1.1.0`**, and the sixteen package repositories
-pin that tag rather than a moving major tag. A pinned tag does not move, so
-those repos opt into a change here instead of receiving it — worth it on a
-gate that blocks sixteen release pipelines at once. Cut `v1.2.0` for the next
-change to it and bump the callers:
-
-```bash
-git push origin main && git tag -a v1.2.0 -m "v1.2.0" && git push origin v1.2.0
-```
+Pin an exact release tag, such as `@v1.2.2`. There is no moving `v1` tag. A
+pinned tag does not move, so a caller opts into a change by bumping it;
+Dependabot's `github-actions` updates do that for you. New inputs are optional
+and default to the earlier behaviour. They exist only from the release that
+introduced them, listed in the [CHANGELOG](CHANGELOG.md).
 
 ## Access
 
@@ -162,9 +146,9 @@ workflow still lives.
   `uses:` a reusable workflow cannot declare one — so the declaration sits
   inside `flutter-android.yml`, and `sign: true` without an environment fails on
   purpose. Pull-request builds are debug-signed and never see the key.
-- Actions here are pinned to tags, not commit SHAs — a mutable reference, and
-  the one real supply-chain gap left. Convert with `pinact run` and let
-  Dependabot maintain them.
+- Actions are pinned to commit SHAs, with the version in a comment; Dependabot
+  maintains both, and `lint.yml` rejects an unpinned one.
+- `lint.yml` also runs actionlint and shellcheck over this repository.
 
 ## Releases
 
