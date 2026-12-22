@@ -1,0 +1,27 @@
+# Publishes to PyPI from a version tag, after the tests pass. Copy into
+# .github/workflows/publish.yml and set up the trusted publisher described in
+# the header of python-publish.yml.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  test:
+    name: Test
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.3.0
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish
+    needs: test
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-publish.yml@v1.3.0
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      package-name: my-package

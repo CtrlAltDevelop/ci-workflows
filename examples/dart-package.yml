@@ -1,0 +1,22 @@
+# Pull-request gate for a package published to pub.dev. Copy into
+# .github/workflows/ci.yml. For releases see the header of dart-publish.yml.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  package:
+    name: Package
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.3.0
+    permissions:
+      contents: read
+    with:
+      sdk: flutter # or "dart"

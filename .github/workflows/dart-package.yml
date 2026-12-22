@@ -5,7 +5,7 @@
 # the example, and the pub.dev score — rather than the app checks in
 # flutter-android.yml, which builds an APK a package does not have.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.1.0
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.3.0
 #   with:
 #     sdk: flutter
 #
@@ -81,6 +81,14 @@ on:
       timeout-minutes:
         type: number
         default: 20
+      fatal-infos:
+        description: "Fail analysis on info-level findings"
+        type: boolean
+        default: true
+      test-args:
+        description: "Extra arguments for the test command, e.g. --exclude-tags golden"
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -101,18 +109,18 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         if: inputs.sdk == 'flutter'
         with:
           flutter-version: ${{ inputs.sdk-version != 'stable' && inputs.sdk-version || '' }}
           channel: stable
           cache: true
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: inputs.sdk != 'flutter'
         with:
           sdk: ${{ inputs.sdk-version }}
@@ -130,17 +138,17 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
-        run: ${{ inputs.sdk }} analyze --fatal-infos
+        run: ${{ inputs.sdk }} analyze ${{ inputs.fatal-infos && '--fatal-infos' || '--no-fatal-infos' }}
 
       # `flutter test --coverage` takes no argument; `dart test` requires the
       # output directory, so the flag is not spelled the same in both SDKs.
       - name: Test
-        run: ${{ inputs.sdk }} test ${{ (inputs.coverage && matrix.resolution == 'highest') && (inputs.sdk == 'flutter' && '--coverage' || '--coverage=coverage') || '' }}
+        run: ${{ inputs.sdk }} test ${{ (inputs.coverage && matrix.resolution == 'highest') && (inputs.sdk == 'flutter' && '--coverage' || '--coverage=coverage') || '' }} ${{ inputs.test-args }}
 
       # Goldens write what they actually rendered next to what was expected;
       # without them a red golden run tells you nothing you can act on.
       - name: Upload failed goldens
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: golden-failures-${{ matrix.resolution }}
@@ -148,7 +156,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.coverage && matrix.resolution == 'highest'
         with:
           name: coverage
@@ -165,18 +173,18 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         if: inputs.sdk == 'flutter'
         with:
           flutter-version: ${{ inputs.sdk-version != 'stable' && inputs.sdk-version || '' }}
           channel: stable
           cache: true
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: inputs.sdk != 'flutter'
         with:
           sdk: ${{ inputs.sdk-version }}
@@ -187,6 +195,7 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
         env:
           SDK: ${{ inputs.sdk }}
+          FATAL: ${{ inputs.fatal-infos && '--fatal-infos' || '--no-fatal-infos' }}
         run: |
           if [ ! -f example/pubspec.yaml ]; then
             echo "No example/ — nothing to check."
@@ -195,7 +204,7 @@ jobs:
           "$SDK" pub get
           cd example
           "$SDK" pub get
-          "$SDK" analyze --fatal-infos
+          "$SDK" analyze "$FATAL"
           # `test` on a package with no test/ exits non-zero; an example is
           # allowed to be a demo and nothing more.
           if [ -d test ]; then "$SDK" test; fi
@@ -212,21 +221,21 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # pana reads the repository's git metadata to check the pubspec's
           # repository link, so it wants real history, not a shallow clone.
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         if: inputs.sdk == 'flutter'
         with:
           flutter-version: ${{ inputs.sdk-version != 'stable' && inputs.sdk-version || '' }}
           channel: stable
           cache: true
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: inputs.sdk != 'flutter'
         with:
           sdk: ${{ inputs.sdk-version }}
