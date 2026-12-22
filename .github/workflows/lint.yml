@@ -1,0 +1,43 @@
+# Checks this repository's own workflows and scripts. Not reusable.
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions: {}
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: actionlint and shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.12
+        env:
+          SHELLCHECK_OPTS: --severity=warning
+        with:
+          args: -color
+
+      - name: shellcheck
+        run: shellcheck --severity=warning scripts/*.sh
+
+      - name: Actions are pinned to a commit
+        run: |
+          if grep -nE '^[[:space:]]*(- )?uses: [^./]' .github/workflows/*.yml |
+            grep -vE '@[0-9a-f]{40} # |docker://[^ ]+:[0-9]'; then
+            echo "::error::Pin these actions to a full commit SHA with a version comment."
+            exit 1
+          fi
