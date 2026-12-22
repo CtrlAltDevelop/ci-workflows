@@ -4,7 +4,7 @@
 # Lint, type-check, test and audit dependencies. Nothing here touches a secret,
 # a registry or a server, so it is safe to run on pull requests from anywhere.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-backend.yml@v1
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-backend.yml@v1.2.2
 #
 on:
   workflow_call:
@@ -200,12 +200,12 @@ jobs:
         env:
           IGNORE: ${{ inputs.audit-ignore }}
         run: |
-          args=""
+          args=()
           for id in $IGNORE; do
-            args="$args --ignore-vuln $id"
+            args+=(--ignore-vuln "$id")
             echo "::warning::Ignoring $id — see the caller for why"
           done
-          pip-audit -r "${{ inputs.requirements }}" --strict $args
+          pip-audit -r "${{ inputs.requirements }}" --strict "${args[@]}"
 
       # Written to GITHUB_ENV, not as step `env:`, which would silently win
       # over the caller's extra-env.
