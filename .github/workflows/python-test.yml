@@ -64,6 +64,22 @@ on:
       timeout-minutes:
         type: number
         default: 20
+      redis-image:
+        description: "Image for the Redis service"
+        type: string
+        default: "redis:7-alpine"
+      uv-version:
+        description: "uv version to install. Empty keeps the setup-uv default."
+        type: string
+        default: ""
+      artifact-path:
+        description: "Files to upload after the tests, e.g. a coverage report; one path or glob per line, relative to the repository root. Empty uploads nothing."
+        type: string
+        default: ""
+      artifact-name:
+        description: "Name of that artifact. Make it unique per matrix cell."
+        type: string
+        default: "test-results"
 
 permissions: {}
 
@@ -86,7 +102,7 @@ jobs:
           --health-cmd pg_isready --health-interval 5s
           --health-timeout 5s --health-retries 10
       redis:
-        image: ${{ inputs.redis && 'redis:7-alpine' || '' }}
+        image: ${{ inputs.redis && inputs.redis-image || '' }}
         ports: ["6379:6379"]
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s
@@ -104,6 +120,7 @@ jobs:
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           python-version: ${{ inputs.python-version }}
+          version: ${{ inputs.uv-version }}
 
       - name: Install
         env:
@@ -130,3 +147,12 @@ jobs:
         env:
           TEST_COMMAND: ${{ inputs.test-command }}
         run: eval "$TEST_COMMAND"
+
+      - name: Upload the test output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && inputs.artifact-path != '' }}
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.artifact-path }}
+          if-no-files-found: warn
+          retention-days: 7
