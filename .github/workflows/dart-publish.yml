@@ -43,6 +43,10 @@ on:
           and it is where a required reviewer goes.
         type: string
         default: "pub.dev"
+      release-branch:
+        description: "Branch a release tag must be on"
+        type: string
+        default: "main"
 
 permissions: {}
 
@@ -50,6 +54,7 @@ jobs:
   verify:
     name: Verify the release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     defaults:
@@ -59,17 +64,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: The tag is on main
+      - name: The tag is on the release branch
+        env:
+          BRANCH: ${{ inputs.release-branch }}
         run: |
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::$GITHUB_REF_NAME is not on main; release from main."
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$BRANCH"; then
+            echo "::error::$GITHUB_REF_NAME is not on $BRANCH; release from $BRANCH."
             exit 1
           fi
 
       - name: The tag matches the pubspec version
         run: |
-          version=$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r')
+          version=$(sed -n 's/^version: *//p' pubspec.yaml | sed 's/#.*//' | tr -d "\"'[:space:]")
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match pubspec version $version."
             exit 1
@@ -78,7 +86,8 @@ jobs:
       - name: The CHANGELOG has an entry for it
         run: |
           version="${GITHUB_REF_NAME#v}"
-          if ! grep -q "^## \[\?$version\b" CHANGELOG.md; then
+          # The end is matched explicitly so 1.2.0 is not satisfied by 1.2.0-beta.
+          if ! grep -qE "^## \[?${version//./\\.}([^0-9A-Za-z.+-]|$)" CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no '## $version' entry."
             exit 1
           fi
@@ -87,6 +96,10 @@ jobs:
     name: Publish to pub.dev
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: ci-workflows-pub-${{ inputs.working-directory }}-${{ github.ref }}
+      cancel-in-progress: false
     environment: ${{ inputs.environment }}
     permissions:
       contents: read
@@ -97,6 +110,8 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Sets up the credentials pub.dev issues to this run.
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
