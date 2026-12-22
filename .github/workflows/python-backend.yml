@@ -66,6 +66,30 @@ on:
           when a fix lands.
         type: string
         default: ""
+      timeout-minutes:
+        description: "Job timeout"
+        type: number
+        default: 30
+      redis-image:
+        description: "Image for the Redis service"
+        type: string
+        default: "redis:7-alpine"
+      format-blocking:
+        description: "Fail the run when ruff format would change a file"
+        type: boolean
+        default: false
+      mypy-args:
+        description: "Arguments for mypy when mypy is on"
+        type: string
+        default: "."
+      artifact-path:
+        description: "Files to upload after the tests, e.g. a coverage report; one path or glob per line, relative to the repository root. Empty uploads nothing."
+        type: string
+        default: ""
+      artifact-name:
+        description: "Name of that artifact. Make it unique per matrix cell."
+        type: string
+        default: "test-results"
 
 # Read the code, nothing more. Every job below inherits this.
 permissions: {}
@@ -74,7 +98,7 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: read
 
@@ -93,7 +117,7 @@ jobs:
           --health-cmd pg_isready --health-interval 10s
           --health-timeout 5s --health-retries 5
       redis:
-        image: ${{ inputs.redis && 'redis:7-alpine' || '' }}
+        image: ${{ inputs.redis && inputs.redis-image || '' }}
         ports: ["6379:6379"]
         options: >-
           --health-cmd "redis-cli ping" --health-interval 10s
@@ -112,6 +136,9 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
           cache: pip
+          cache-dependency-path: |
+            **/requirements*.txt
+            ${{ inputs.working-directory }}/${{ inputs.requirements }}
 
       - name: Install
         env:
@@ -151,13 +178,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Format check
+        env:
+          BLOCKING: ${{ inputs.format-blocking }}
         run: |
-          ruff format --check . ||
+          if ! ruff format --check .; then
+            [ "$BLOCKING" != "true" ] || exit 1
             echo "::notice::Formatting differs from ruff format. Not blocking."
+          fi
 
       - name: Type check
         if: inputs.mypy
-        run: mypy .
+        env:
+          MYPY_ARGS: ${{ inputs.mypy-args }}
+        run: |
+          read -ra args <<< "$MYPY_ARGS"
+          mypy "${args[@]}"
 
       # Known-vulnerable dependencies fail the build here rather than being
       # found later by whoever is scanning the running server.
@@ -172,27 +207,45 @@ jobs:
           done
           pip-audit -r "${{ inputs.requirements }}" --strict $args
 
-      - name: Point REDIS_URL at the Redis service
-        if: inputs.redis
-        run: echo "REDIS_URL=redis://localhost:6379/0" >> "$GITHUB_ENV"
-
-      - name: Collect extra environment
-        if: inputs.extra-env != ''
-        run: printf '%s\n' "${{ inputs.extra-env }}" >> "$GITHUB_ENV"
-
-      - name: Test
-        run: ${{ inputs.test-command }}
-        env:
-          POSTGRES_DB: test_db
-          POSTGRES_USER: test_user
-          POSTGRES_PASSWORD: test_pass
-          POSTGRES_HOST: localhost
-          DATABASE_URL: postgres://test_user:test_pass@localhost:5432/test_db
-          # Deliberately a throwaway. A real key must never reach a PR runner.
-          DJANGO_SECRET_KEY: ci-only-not-a-real-key
-          SECRET_KEY: ci-only-not-a-real-key
+      # Written to GITHUB_ENV, not as step `env:`, which would silently win
+      # over the caller's extra-env.
+      - name: Set the default test environment
+        run: |
+          {
+            echo "POSTGRES_DB=test_db"
+            echo "POSTGRES_USER=test_user"
+            echo "POSTGRES_PASSWORD=test_pass"
+            echo "POSTGRES_HOST=localhost"
+            echo "DATABASE_URL=postgres://test_user:test_pass@localhost:5432/test_db"
+            # Deliberately a throwaway. A real key must never reach a PR runner.
+            echo "DJANGO_SECRET_KEY=ci-only-not-a-real-key"
+            echo "SECRET_KEY=ci-only-not-a-real-key"
+          } >> "$GITHUB_ENV"
           # DJANGO_DEBUG is deliberately not set here. Whether a suite runs with
           # DEBUG on is the project's decision, made in its test settings, and a
           # value forced from the harness overrides the `setdefault` such a
           # module uses — which is how 242 tests came to be answered with a
           # 301 to https, from SECURE_SSL_REDIRECT switching itself on.
+
+      - name: Point REDIS_URL at the Redis service
+        if: inputs.redis
+        run: echo "REDIS_URL=redis://localhost:6379/0" >> "$GITHUB_ENV"
+
+      # Through env, so quotes or `$` in a value are not run by the shell.
+      - name: Collect extra environment
+        if: inputs.extra-env != ''
+        env:
+          EXTRA_ENV: ${{ inputs.extra-env }}
+        run: printf '%s\n' "$EXTRA_ENV" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: ${{ inputs.test-command }}
+
+      - name: Upload the test output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && inputs.artifact-path != '' }}
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.artifact-path }}
+          if-no-files-found: warn
+          retention-days: 7
