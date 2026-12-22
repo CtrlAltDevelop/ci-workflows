@@ -19,6 +19,49 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `key.properties` is not git-ignored, and keeps the old keystore on `--force`.
   Not a workflow, so callers need no change and no tag moves.
 
+## [Unreleased]
+
+### Added
+
+- `python-backend.yml`: `timeout-minutes`, `redis-image`, `format-blocking`,
+  `mypy-args`, `artifact-path`, `artifact-name`.
+- `python-test.yml`: `redis-image`, `uv-version`, `artifact-path`,
+  `artifact-name`.
+- `python-publish.yml`: `tag-prefix`, `repository-url`.
+- `security.yml`: `codeql-queries`, `codeql-timeout-minutes`, `trivy-scanners`,
+  `trivy-ignore-unfixed`, `trivy-skip-dirs`, `dependency-review-severity`.
+- `dart-package.yml`: `fatal-infos`, `test-args`. `dart-test.yml`: `test-args`.
+- `dart-publish.yml`: `release-branch`.
+- `flutter-android.yml`: `java-version`, `cache` (off by default, never used
+  when signing), `timeout-minutes`, `test-args`, `build-args`, `retention-days`.
+- `flutter-web-pages.yml`: `build-args`, `deploy`, `timeout-minutes`.
+- A `Lint` workflow for this repository: actionlint, shellcheck, and a check
+  that actions are pinned.
+- Examples for a pub.dev package and a PyPI release.
+
+### Changed
+
+- Every action is pinned to a commit SHA; CodeQL moves from v3 to v4.
+- `python-backend.yml`: `extra-env` can now override the default test variables
+  (`DATABASE_URL`, `SECRET_KEY` and so on), which silently won before. Its
+  values are no longer expanded by the shell.
+- `python-backend.yml`: the pip cache key follows `requirements` under
+  `working-directory`.
+- `dart-publish.yml`, `flutter-web-pages.yml`: jobs have timeouts, and publish
+  and deploy runs queue instead of overlapping.
+
+### Fixed
+
+- `dart-publish.yml`: a `1.2.0-beta` CHANGELOG heading no longer counts as the
+  entry for `1.2.0`; a quoted or commented `version:` in `pubspec.yaml` is read
+  correctly.
+- `flutter-android.yml`: an `api-base` containing `&` or spaces is passed as one
+  argument, and `sign: true` without an environment fails before the build.
+- `python-publish.yml`: every built wheel is checked against the tag.
+- `security.yml`: the SARIF upload is skipped when Trivy wrote no report.
+- Examples and header comments pointed at a `v1` tag that does not exist, and
+  two example jobs lacked the permissions the called workflow requests.
+
 ## [1.2.2] — 2026-12-08
 
 ### Fixed
