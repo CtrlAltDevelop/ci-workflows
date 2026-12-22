@@ -13,7 +13,7 @@
 # plan and is not a token gesture: secrets over full history, and a filesystem
 # scan that fails the build rather than filing a report nobody can read.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.2.2
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/security.yml@v1.3.0
 #
 on:
   workflow_call:

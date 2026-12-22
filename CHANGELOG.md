@@ -10,16 +10,7 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-### Added
-
-- `scripts/android-upload-key.sh`: creates an Android upload keystore with a
-  store password and a separate key password typed at a silent prompt, writes
-  `key.properties`, and sets the four signing secrets on a GitHub Environment
-  for `flutter-android.yml`. It refuses to run when the keystore or
-  `key.properties` is not git-ignored, and keeps the old keystore on `--force`.
-  Not a workflow, so callers need no change and no tag moves.
-
-## [Unreleased]
+## [1.3.0] - 2026-12-22
 
 ### Added
 
@@ -38,6 +29,12 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A `Lint` workflow for this repository: actionlint, shellcheck, and a check
   that actions are pinned.
 - Examples for a pub.dev package and a PyPI release.
+- `scripts/android-upload-key.sh`: creates an Android upload keystore with a
+  store password and a separate key password typed at a silent prompt, writes
+  `key.properties`, and sets the four signing secrets on a GitHub Environment
+  for `flutter-android.yml`. It refuses to run when the keystore or
+  `key.properties` is not git-ignored, and keeps the old keystore on `--force`.
+  Not a workflow, so callers need no change and no tag moves.
 
 ### Changed
 

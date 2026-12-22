@@ -74,7 +74,7 @@ itself with `--exit-code-threshold 0`. A caller is two lines:
 ```yaml
 jobs:
   package:
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.2.2
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.3.0
     with:
       sdk: flutter        # or "dart" for a package with no Flutter dependency
       runs-on: macos-latest   # only if the package has golden tests
@@ -93,7 +93,7 @@ block — see [`python-backend.yml`](.github/workflows/python-backend.yml),
 
 ## Which tag to pin
 
-Pin an exact release tag, such as `@v1.2.2`. There is no moving `v1` tag. A
+Pin an exact release tag, such as `@v1.3.0`. There is no moving `v1` tag. A
 pinned tag does not move, so a caller opts into a change by bumping it;
 Dependabot's `github-actions` updates do that for you. New inputs are optional
 and default to the earlier behaviour. They exist only from the release that

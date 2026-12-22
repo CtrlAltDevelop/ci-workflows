@@ -5,7 +5,7 @@
 # the example, and the pub.dev score — rather than the app checks in
 # flutter-android.yml, which builds an APK a package does not have.
 #
-#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.2.2
+#   uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.3.0
 #   with:
 #     sdk: flutter
 #

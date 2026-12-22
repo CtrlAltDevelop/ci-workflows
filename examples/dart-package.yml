@@ -15,7 +15,7 @@ permissions: {}
 jobs:
   package:
     name: Package
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.2.2
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/dart-package.yml@v1.3.0
     permissions:
       contents: read
     with:
