@@ -1,6 +1,11 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
+    assignees:
+      - CtrlAltDevelop
+    groups:
+      actions:
+        patterns: ["*"]
     directory: "/"
     target-branch: develop
     schedule:
