@@ -10,6 +10,10 @@ and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `Lint`, this repository's own check, runs only on pull requests to `main`.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added
